@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بازی تعاملی: سفر به دنیای توان‌ها</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .game-container {
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+        h1 {
+            color: #00f2fe;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        p {
+            font-size: 18px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        button {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid transparent;
+            padding: 12px 20px;
+            font-size: 16px;
+            font-family: inherit;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background-color: #00f2fe;
+            color: #1e3c72;
+            transform: translateY(-2px);
+            font-weight: bold;
+        }
+        .feedback {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            min-height: 50px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress {
+            height: 100%;
+            width: 0%;
+            background-color: #00f2fe;
+            transition: width 0.5s ease;
+        }
+        .score {
+            font-size: 14px;
+            color: #ccc;
+            margin-bottom: 10px;
+        }
+        .math-style {
+            direction: ltr;
+            display: inline-block;
+            font-family: 'Courier New', Courier, monospace;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            color: #00f2fe;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="score">امتیاز: <span id="score-val">0</span> از ۳</div>
+    <div class="progress-bar">
+        <div class="progress" id="progress"></div>
+    </div>
+    
+    <div id="game-content">
+        </div>
+</div>
+
+<script>
+    const gameData = [
+        {
+            story: "تصور کن یک باکتری جادویی داری. این باکتری هر ساعت تقسیم شده و تعدادش <b>دو برابر</b> می‌شود. در ساعت صفر، فقط ۱ باکتری داریم. بعد از گذشت ۳ ساعت، فکر می‌کنی چند باکتری خواهیم داشت؟",
+            options: [
+                { text: "۶ باکتری (چون ۳ ضربدر ۲ می‌شود ۶)", isCorrect: false, feedback: "نه کاملاً! این ضرب ساده است، اما باکتری‌ها در هر ساعت روی باکتری‌های قبلی اثر می‌گذارند (رشد متوالی)." },
+                { text: "۸ باکتری (چون در هر مرحله حاصل در ۲ ضرب می‌شود)", isCorrect: true, feedback: "عالی بود! ساعت اول: ۲، ساعت دوم: ۴، ساعت سوم: ۸. یعنی حاصل ضرب سه تا عدد ۲ در هم!" }
+            ]
+        },
+        {
+            story: "بسیار خب! دیدی که برای ساعت سوم، ما ۳ بار عدد ۲ را در خودش ضرب کردیم: <span class='math-style'>2 × 2 × 2 = 8</span>. در دنیای ریاضی، برای اینکه دستمان خسته نشود، این ضرب متوالی را به صورت توان می‌نویسیم: <span class='math-style'>2<sup>3</sup></span> (خوانده می‌شود: دو به توان سه).<br><br>حالا بگو ببینم در این نماد، عدد کوچک بالا (یعنی ۳) نشان‌دهنده چیست؟",
+            options: [
+                { text: "عددی که قرار است چند بار در خودش ضرب شود.", isCorrect: false, feedback: "دوباره فکر کن! عدد پایه (۲) است که در خودش ضرب می‌شود." },
+                { text: "تعداد دفعاتی که عدد پایه باید در خودش ضرب شود.", isCorrect: true, feedback: "کاملاً درسته! به این عدد می‌گوییم «توان» یا «نما» که تکرار ضرب را نشان می‌دهد." }
+            ]
+        },
+        {
+            story: "حالا وقت به چالش کشیدن قدرت ذهن توست! فرض کن این بار یک ویروس کامپیوتری داری که در هر ثانیه به شدت تکثیر می‌شود و رشد آن به صورت <span class='math-style'>3<sup>4</sup></span> نشان داده می‌شود. به نظرت تعداد نهایی ویروس‌ها چقدر است؟",
+            options: [
+                { text: "۱۲ ویروس (چون ۳ ضربدر ۴ می‌شود ۱۲)", isCorrect: false, feedback: "حواست باشه! توان با ضرب معمولی فرق دارد. نباید پایه را در توان ضرب کنی!" },
+                { text: "۸۱ ویروس (چون ضرب <span class='math-style'>3 × 3 × 3 × 3</span> است)", isCorrect: true, feedback: "فوق‌العاده بود! توان یعنی ضرب پی‌درپی. ۳ ضربدر ۳ می‌شود ۹، ضربدر ۳ می‌شود ۲۷ و ضربدر ۳ بعدی می‌شود ۸۱!" }
+            ]
+        }
+    ];
+
+    let currentStep = 0;
+    let score = 0;
+
+    const gameContent = document.getElementById("game-content");
+    const scoreVal = document.getElementById("score-val");
+    const progress = document.getElementById("progress");
+
+    function loadStep() {
+        if (currentStep >= gameData.length) {
+            showEndGame();
+            return;
+        }
+
+        const step = gameData[currentStep];
+        progress.style.width = `${(currentStep / gameData.length) * 100}%`;
+
+        let html = `
+            <p>${step.story}</p>
+            <div class="options">
+        `;
+
+        step.options.forEach((opt, index) => {
+            html += `<button onclick="checkAnswer(${index})">${opt.text}</button>`;
+        });
+
+        html += `</div><div class="feedback" id="feedback-area"></div>`;
+        gameContent.innerHTML = html;
+    }
+
+    function checkAnswer(optionIndex) {
+        const step = gameData[currentStep];
+        const selected = step.options[optionIndex];
+        const feedbackArea = document.getElementById("feedback-area");
+        
+        // غیرفعال کردن دکمه‌ها بعد از انتخاب
+        const buttons = document.querySelectorAll(".options button");
+        buttons.forEach(btn => btn.disabled = true);
+
+        if (selected.isCorrect) {
+            feedbackArea.style.color = "#00ffcc";
+            feedbackArea.innerHTML = `🎉 درست گفتنی! <br> ${selected.feedback}`;
+            score++;
+            scoreVal.innerText = score;
+        } else {
+            feedbackArea.style.color = "#ff4a4a";
+            feedbackArea.innerHTML = `❌ تلاش مجدد! <br> ${selected.feedback}`;
+        }
+
+        // ایجاد دکمه برای رفتن به مرحله بعد
+        const nextBtn = document.createElement("button");
+        nextBtn.style.marginTop = "20px";
+        nextBtn.style.backgroundColor = "#00f2fe";
+        nextBtn.style.color = "#1e3c72";
+        nextBtn.style.fontWeight = "bold";
+        nextBtn.innerText = currentStep === gameData.length - 1 ? "مشاهده نتیجه نهایی" : "مرحله بعدی ➡️";
+        nextBtn.onclick = () => {
+            currentStep++;
+            loadStep();
+        };
+        feedbackArea.appendChild(document.createElement("br"));
+        feedbackArea.appendChild(nextBtn);
+    }
+
+    function showEndGame() {
+        progress.style.width = "100%";
+        let message = "";
+        if (score === 3) {
+            message = "عالی بود! تو مفهوم توان را به خوبی و به صورت عمیق درک کردی. حالا می‌دانی که توان چقدر سریع می‌تواند اعداد را بزرگ کند! 🚀";
+        } else if (score >= 1) {
+            message = "خوب بود! با کمی تمرین بیشتر می‌توانی قهرمان دنیای ریاضی شوی. یادت باشد توان یعنی ضرب مکرر یک عدد در خودش! 📈";
+        } else {
+            message = "اشکالی ندارد! ریاضی نیاز به تمرین دارد. می‌توانی دوباره بازی کنی تا مفهوم توان را بهتر متوجه شوی. 🧠";
+        }
+
+        gameContent.innerHTML = `
+            <h2>پایان بازی!</h2>
+            <p>${message}</p>
+            <h3 style="color: #00f2fe;">امتیاز نهایی تو: ${score} از ۳</h3>
+            <button onclick="restartGame()" style="margin-top: 20px;">شروع مجدد بازی 🔄</button>
+        `;
+    }
+
+    function restartGame() {
+        currentStep = 0;
+        score = 0;
+        scoreVal.innerText = score;
+        loadStep();
+    }
+
+    // شروع بازی در اولین لود
+    loadStep();
+</script>
+
+</body>
+</html>
